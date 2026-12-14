@@ -9,12 +9,10 @@ os.makedirs("data", exist_ok=True)
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
 def get_pht_time():
-    """Returns exact Philippine Time (UTC+8)."""
     pht = datetime.timezone(datetime.timedelta(hours=8))
     return datetime.datetime.now(pht).strftime("%b %d, %Y • %I:%M %p PHT")
 
 def fetch_espn_scoreboard():
-    """Pulls today's live NBA games from ESPN public API."""
     url = "https://espn.com"
     res = requests.get(url, headers=HEADERS, timeout=15)
     if res.status_code != 200:
@@ -34,7 +32,6 @@ def fetch_espn_scoreboard():
     return games
 
 def fetch_espn_injuries():
-    """Scrapes live NBA injury report from ESPN."""
     url = "https://espn.com"
     res = requests.get(url, headers=HEADERS, timeout=15)
     if res.status_code != 200:
@@ -55,7 +52,6 @@ def fetch_espn_injuries():
     return injuries
 
 def fetch_props():
-    """Fetches daily player props from The Odds API and ranks Top 1/3/5/10."""
     if not ODDS_API_KEY:
         return []
     ev_url = f"https://the-odds-api.com{ODDS_API_KEY}"
