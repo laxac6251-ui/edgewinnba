@@ -8,13 +8,16 @@ ODDS_API_KEY = os.getenv("ODDS_API_KEY", "")
 os.makedirs("data", exist_ok=True)
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
+ESPN_SCOREBOARD = "https://espn.com"
+ESPN_INJURIES = "https://espn.com"
+ODDS_BASE = "https://the-odds-api.com"
+
 def get_pht_time():
     pht = datetime.timezone(datetime.timedelta(hours=8))
     return datetime.datetime.now(pht).strftime("%b %d, %Y • %I:%M %p PHT")
 
 def fetch_espn_scoreboard():
-    url = "https://espn.com"
-    res = requests.get(url, headers=HEADERS, timeout=15)
+    res = requests.get(ESPN_SCOREBOARD, headers=HEADERS, timeout=15)
     if res.status_code != 200:
         return []
     games = []
@@ -32,8 +35,7 @@ def fetch_espn_scoreboard():
     return games
 
 def fetch_espn_injuries():
-    url = "https://espn.com"
-    res = requests.get(url, headers=HEADERS, timeout=15)
+    res = requests.get(ESPN_INJURIES, headers=HEADERS, timeout=15)
     if res.status_code != 200:
         return {}
     soup = BeautifulSoup(res.text, "html.parser")
@@ -54,8 +56,7 @@ def fetch_espn_injuries():
 def fetch_props():
     if not ODDS_API_KEY:
         return []
-    ev_url = f"https://the-odds-api.com{ODDS_API_KEY}"
-    ev_res = requests.get(ev_url, timeout=15)
+    ev_res = requests.get(f"{ODDS_BASE}/events", params={"apiKey": ODDS_API_KEY}, timeout=15)
     if ev_res.status_code != 200:
         return []
     events = ev_res.json()
@@ -64,11 +65,13 @@ def fetch_props():
 
     ranked_props = []
     for ev in events[:10]:
-        p_url = (
-            f"https://the-odds-api.com{ev['id']}/odds"
-            f"?apiKey={ODDS_API_KEY}&regions=us&markets=player_points,player_rebounds,player_assists,player_threes&oddsFormat=american"
-        )
-        res = requests.get(p_url, timeout=15)
+        params = {
+            "apiKey": ODDS_API_KEY,
+            "regions": "us",
+            "markets": "player_points,player_rebounds,player_assists,player_threes",
+            "oddsFormat": "american"
+        }
+        res = requests.get(f"{ODDS_BASE}/events/{ev['id']}/odds", params=params, timeout=15)
         if res.status_code != 200:
             continue
         books = res.json().get("bookmakers", [])
