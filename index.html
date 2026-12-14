@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NBA Edge Engine | Daily Props, Injuries & DvP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            cream: {
+              50: '#fffdf9',
+              100: '#fbf6ed',
+              200: '#f3ead9',
+              300: '#e5d7be',
+            },
+            pastel: {
+              mint: '#d7f5e9',
+              mintDark: '#0f5132',
+              peach: '#ffe4d6',
+              peachDark: '#7c2d12',
+              lavender: '#ece4ff',
+              lavenderDark: '#4c1d95',
+              sky: '#dff2ff',
+              skyDark: '#0c4a6e',
+              rose: '#ffe0e8',
+              roseDark: '#881337',
+              butter: '#fff3c4',
+              butterDark: '#713f12',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #fbf6ed;
+      color: #182232;
+      overflow-x: hidden;
+    }
+    .bargeap-track {
+      background-color: #efe5d4;
+      border-radius: 9999px;
+      height: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bargeap-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f3ead9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbbba0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #b19e7e;
+    }
+  </style>
+</head>
+<body class="bg-cream-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Sticky Pastel Header & Navigation -->
+  <header class="border-b border-cream-300 bg-cream-50/95 sticky top-0 z-30 backdrop-blur-md shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-pastel-mint border border-emerald-300/80 flex items-center justify-center text-pastel-mintDark font-extrabold text-xl shadow-xs">
+          🏀
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">NBA EDGE ENGINE</h1>
+            <span id="data-source-badge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-pastel-lavender text-pastel-lavenderDark border border-purple-200">
+              Sample Data
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">Pastel Prop Intelligence • Injury Usage Shifts • Position DvP Bargeaps</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="last-updated" class="text-xs bg-cream-200/90 text-slate-700 px-3 py-1.5 rounded-full border border-cream-300 font-semibold">
+          Loading data...
+        </span>
+        <button
+          type="button"
+          onclick="toggleTipsDrawer()"
+          class="text-xs font-bold bg-pastel-butter hover:bg-amber-200/80 text-pastel-butterDark border border-amber-300 px-3.5 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1.5"
+        >
+          <span>💡</span>
+          <span>Tips & Suggestions</span>
+        </button>
+        <button
+          type="button"
+          onclick="openJsonModal()"
+          class="text-xs font-bold bg-pastel-mint hover:bg-emerald-200/80 text-pastel-mintDark border border-emerald-300 px-3.5 py-1.5 rounded-full transition cursor-pointer flex items-center gap-1.5"
+        >
+          <span>📂</span>
+          <span>Load JSON</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Global NBA Player Search Bar -->
+    <div class="max-w-6xl mx-auto px-4 pb-3">
+      <div class="relative flex items-center bg-white border border-cream-300 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-200 rounded-2xl px-3.5 py-2 shadow-2xs transition">
+        <span class="text-slate-500 mr-2.5 text-base select-none" aria-hidden="true">🔍</span>
+        <label for="player-search-input" class="sr-only">Search NBA players across props, matchups, and step-ups</label>
+        <input
+          id="player-search-input"
+          type="text"
+          oninput="handlePlayerSearch(this.value)"
+          placeholder="Search any NBA player (e.g., Tyrese Maxey, Sengun, White, Brunson, Embiid)..."
+          class="w-full bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-medium"
+        />
+        <span id="search-match-count" class="hidden sm:inline-block text-[11px] font-bold bg-pastel-sky text-pastel-skyDark border border-sky-200 px-2.5 py-0.5 rounded-full mr-2 whitespace-nowrap">
+          0 matches
+        </span>
+        <button
+          type="button"
+          id="clear-search-btn"
+          onclick="clearPlayerSearch()"
+          class="hidden text-xs font-bold text-slate-500 hover:text-slate-900 bg-cream-200 hover:bg-cream-300 px-2.5 py-1 rounded-lg transition cursor-pointer"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- Three Interactive Tabs -->
+    <nav aria-label="Primary Views" class="max-w-6xl mx-auto px-4 flex gap-2 pb-3.5 overflow-x-auto">
+      <button
+        type="button"
+        onclick="switchTab('props')"
+        id="tab-props"
+        class="tab-btn whitespace-nowrap bg-pastel-mint text-pastel-mintDark border border-emerald-300 font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-2xs"
+      >
+        🔥 Best Daily Props
+      </button>
+      <button
+        type="button"
+        onclick="switchTab('matchups')"
+        id="tab-matchups"
+        class="tab-btn whitespace-nowrap bg-cream-200/80 text-slate-700 hover:bg-pastel-peach hover:text-pastel-peachDark border border-transparent hover:border-orange-200 font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer"
+      >
+        🏥 Injuries & Step-Up Players
+      </button>
+      <button
+        type="button"
+        onclick="switchTab('dvp')"
+        id="tab-dvp"
+        class="tab-btn whitespace-nowrap bg-cream-200/80 text-slate-700 hover:bg-pastel-sky hover:text-pastel-skyDark border border-transparent hover:border-sky-200 font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer"
+      >
+        🛡️ Most / Fewest Allowed (DvP)
+      </button>
+    </nav>
+  </header>
+
+  <!-- Toast / Status Banner -->
+  <div id="status-toast" class="hidden max-w-6xl w-full mx-auto px-4 pt-4">
+    <div id="status-toast-inner" class="rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 border">
+      <span id="status-toast-text"></span>
+      <button type="button" onclick="hideToast()" class="text-xs opacity-75 hover:opacity-100 font-bold px-2 py-1 cursor-pointer">✕</button>
+    </div>
+  </div>
+
+  <!-- Collapsible / Expandable Tips & Suggestions Panel -->
+  <section id="tips-panel" class="hidden max-w-6xl w-full mx-auto px-4 pt-5">
+    <div class="bg-pastel-butter/70 border border-amber-300 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-pastel-butterDark bg-pastel-butter border border-amber-300 px-2.5 py-0.5 rounded-full">
+            Playbook & Workflow Guide
+          </span>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1.5">How to Get the Most Out of NBA Edge Engine</h2>
+        </div>
+        <button
+          type="button"
+          onclick="toggleTipsDrawer()"
+          class="text-xs font-bold text-pastel-butterDark hover:bg-amber-200/70 px-2.5 py-1 rounded-lg transition cursor-pointer"
+        >
+          Hide Tips ✕
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="bg-cream-50 border border-amber-200/90 rounded-xl p-3.5 space-y-1">
+          <div class="font-extrabold text-slate-900">1. Pair DvP Extremes + Rest</div>
+          <p class="text-slate-600 leading-relaxed">
+            Prioritize <span class="text-pastel-mintDark font-semibold">Rank #1–5 (Most Allowed)</span> for Overs and <span class="text-pastel-roseDark font-semibold">Rank #26–30 (Fewest Allowed)</span> for Unders—especially when the opponent is on a 2nd night of a back-to-back.
+          </p>
+        </div>
+        <div class="bg-cream-50 border border-amber-200/90 rounded-xl p-3.5 space-y-1">
+          <div class="font-extrabold text-slate-900">2. Check Late Injury & Usage Shifts</div>
+          <p class="text-slate-600 leading-relaxed">
+            Re-run your pipeline 30–60 minutes before tip-off when star usage shifts. Use the search bar above to spot step-up teammates and usage boosts immediately.
+          </p>
+        </div>
+        <div class="bg-cream-50 border border-amber-200/90 rounded-xl p-3.5 space-y-1">
+          <div class="font-extrabold text-slate-900">3. Read Bargeap Gaps, Not Just Lines</div>
+          <p class="text-slate-600 leading-relaxed">
+            Look for wide visual gaps between <strong>Model Proj</strong> and the betting line alongside a <strong>70%+ L10 Hit Rate</strong> bar rather than chasing low-hit-rate outliers.
+          </p>
+        </div>
+        <div class="bg-cream-50 border border-amber-200/90 rounded-xl p-3.5 space-y-1">
+          <div class="font-extrabold text-slate-900">4. Conserve Free API Credits</div>
+          <p class="text-slate-600 leading-relaxed">
+            Cap event fetches on light slates, cache <code class="bg-cream-200 px-1 rounded">positions.json</code> locally, and commit only when <code class="bg-cream-200 px-1 rounded">daily_props.json</code> updates to keep GitHub Pages fast and free.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content Area -->
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+    <!-- Instant Player Search Results Banner (shown when searching) -->
+    <div id="search-summary-card" class="hidden bg-pastel-sky/75 border border-sky-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-xs sm:text-sm text-slate-800">
+        Showing player matches for <strong id="search-query-label" class="text-pastel-skyDark"></strong> across props and matchup step-ups.
+      </div>
+      <button
+        type="button"
+        onclick="clearPlayerSearch()"
+        class="text-xs font-bold bg-white hover:bg-sky-50 text-pastel-skyDark border border-sky-300 px-3 py-1.5 rounded-xl transition cursor-pointer"
+      >
+        Reset Search
+      </button>
+    </div>
+
+    <!-- SECTION 1: BEST DAILY PROPS -->
+    <section id="view-props" class="space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-cream-50 border border-cream-300 rounded-2xl p-4 shadow-2xs">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Highest-Confidence Props Today</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Visual bargeaps compare Model Projection vs. Line, L10 Hit Rate, and composite Edge Score.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Side Filter (All / Over / Under) -->
+          <div class="inline-flex rounded-xl bg-cream-200/80 p-1 border border-cream-300" role="group" aria-label="Side filter">
+            <button type="button" onclick="setSideFilter('ALL')" id="side-ALL" class="side-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-pastel-mintDark shadow-2xs cursor-pointer transition">All</button>
+            <button type="button" onclick="setSideFilter('OVER')" id="side-OVER" class="side-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer transition">Overs</button>
+            <button type="button" onclick="setSideFilter('UNDER')" id="side-UNDER" class="side-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer transition">Unders</button>
+          </div>
+
+          <!-- Market Filter -->
+          <select
+            id="market-filter"
+            onchange="renderProps()"
+            aria-label="Filter by market"
+            class="bg-white border border-cream-300 hover:border-slate-400 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-sky-500 cursor-pointer"
+          >
+            <option value="ALL">All Markets</option>
+            <option value="PTS">Points (PTS)</option>
+            <option value="REB">Rebounds (REB)</option>
+            <option value="AST">Assists (AST)</option>
+            <option value="FG3M">3-Pointers (FG3M)</option>
+            <option value="PRA">Combo / PRA</option>
+          </select>
+
+          <!-- Top N Selector (Top 1 / 3 / 5 / 10) -->
+          <div class="inline-flex rounded-xl bg-cream-200/80 p-1 border border-cream-300" role="group" aria-label="Top N plays">
+            <button type="button" onclick="setTopN(1)" id="btn-top-1" class="top-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-950 cursor-pointer transition">Top 1 (Lock)</button>
+            <button type="button" onclick="setTopN(3)" id="btn-top-3" class="top-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-950 cursor-pointer transition">Top 3</button>
+            <button type="button" onclick="setTopN(5)" id="btn-top-5" class="top-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-pastel-mint text-pastel-mintDark border border-emerald-300 cursor-pointer transition">Top 5</button>
+            <button type="button" onclick="setTopN(10)" id="btn-top-10" class="top-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-950 cursor-pointer transition">Top 10</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Props Grid -->
+      <div id="props-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- SECTION 2: MATCHUPS, SCHEDULE PROS/CONS & STEP-UP PLAYERS -->
+    <section id="view-matchups" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-cream-50 border border-cream-300 rounded-2xl p-4 shadow-2xs">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Slate Matchups: Schedule Edges & Who Steps Up</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Side-by-side rest/B2B context, injury statuses, and step-up usage beneficiaries.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="restoreSampleData()"
+            class="text-xs font-bold bg-cream-200 hover:bg-cream-300 text-slate-800 border border-cream-300 px-3 py-2 rounded-xl transition cursor-pointer"
+          >
+            Reset Sample
+          </button>
+          <button
+            type="button"
+            onclick="openJsonModal()"
+            class="text-xs font-bold bg-pastel-peach hover:bg-orange-200/80 text-pastel-peachDark border border-orange-300 px-3 py-2 rounded-xl transition cursor-pointer"
+          >
+            Load Live JSON
+          </button>
+        </div>
+      </div>
+
+      <div id="matchups-container" class="space-y-4"></div>
+    </section>
+
+    <!-- SECTION 3: DEFENSE VS POSITION (MOST / FEWEST ALLOWED) -->
+    <section id="view-dvp" class="hidden space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-cream-50 border border-cream-300 rounded-2xl p-4 shadow-2xs">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Team Stats Allowed by Position (DvP Bargeaps)</h2>
+          <p class="text-xs text-slate-600 mt-0.5">
+            <span class="text-pastel-mintDark font-bold bg-pastel-mint px-1.5 py-0.5 rounded">Rank #1–5 = Most Allowed (Overs)</span>
+            <span class="mx-1">•</span>
+            <span class="text-pastel-roseDark font-bold bg-pastel-rose px-1.5 py-0.5 rounded">Rank #26–30 = Fewest Allowed (Unders)</span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="sr-only" for="pos-filter">Position</label>
+          <select
+            id="pos-filter"
+            onchange="renderDvP()"
+            class="bg-white border border-cream-300 hover:border-slate-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-sky-500 cursor-pointer"
+          >
+            <option value="PG">Point Guard (PG)</option>
+            <option value="SG">Shooting Guard (SG)</option>
+            <option value="SF">Small Forward (SF)</option>
+            <option value="PF">Power Forward (PF)</option>
+            <option value="C">Center (C)</option>
+          </select>
+
+          <label class="sr-only" for="stat-sort">Sort Stat</label>
+          <select
+            id="stat-sort"
+            onchange="renderDvP()"
+            class="bg-white border border-cream-300 hover:border-slate-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-sky-500 cursor-pointer"
+          >
+            <option value="PTS">Sort by Points (PTS)</option>
+            <option value="REB">Sort by Rebounds (REB)</option>
+            <option value="AST">Sort by Assists (AST)</option>
+            <option value="FG3M">Sort by 3PM (FG3M)</option>
+            <option value="PRA">Sort by PRA</option>
+          </select>
+
+          <button
+            type="button"
+            onclick="toggleSortDirection()"
+            id="sort-dir-btn"
+            class="bg-pastel-sky hover:bg-sky-200/80 border border-sky-300 rounded-xl px-3 py-2 text-xs font-extrabold text-pastel-skyDark cursor-pointer transition"
+          >
+            ↓ Most Allowed First
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto bg-cream-50 border border-cream-300 rounded-2xl shadow-xs">
+        <table class="w-full text-left text-sm min-w-[680px]">
+          <thead class="bg-cream-200/90 text-slate-700 text-xs uppercase tracking-wider border-b border-cream-300">
+            <tr>
+              <th class="px-4 py-3.5">Opponent</th>
+              <th class="px-4 py-3.5">
+                <button type="button" onclick="selectColumnSort('PTS')" class="hover:text-pastel-skyDark font-extrabold uppercase cursor-pointer">PTS (Rank)</button>
+              </th>
+              <th class="px-4 py-3.5">
+                <button type="button" onclick="selectColumnSort('REB')" class="hover:text-pastel-skyDark font-extrabold uppercase cursor-pointer">REB (Rank)</button>
+              </th>
+              <th class="px-4 py-3.5">
+                <button type="button" onclick="selectColumnSort('AST')" class="hover:text-pastel-skyDark font-extrabold uppercase cursor-pointer">AST (Rank)</button>
+              </th>
+              <th class="px-4 py-3.5">
+                <button type="button" onclick="selectColumnSort('FG3M')" class="hover:text-pastel-skyDark font-extrabold uppercase cursor-pointer">3PM (Rank)</button>
+              </th>
+              <th class="px-4 py-3.5">
+                <button type="button" onclick="selectColumnSort('PRA')" class="hover:text-pastel-skyDark font-extrabold uppercase cursor-pointer">PRA (Rank)</button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="dvp-table-body" class="divide-y divide-cream-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pastel Footer -->
+  <footer class="border-t border-cream-300 bg-cream-50 py-4 px-4 mt-8">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+      <span class="font-medium">NBA Edge Engine • Pastel Analytics & Bargeap View</span>
+      <span>Auto-syncs with <code class="text-pastel-mintDark bg-pastel-mint px-2 py-0.5 rounded font-semibold">./data/daily_props.json</code> when present</span>
+    </div>
+  </footer>
+
+  <!-- Custom JSON Upload / Paste Modal -->
+  <div
+    id="json-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="json-modal-title"
+  >
+    <div class="bg-cream-50 border border-cream-300 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="json-modal-title" class="text-lg font-extrabold text-slate-900">Load Live Pipeline JSON</h3>
+          <p class="text-xs text-slate-600 mt-0.5">Upload a <code class="bg-cream-200 px-1.5 py-0.5 rounded font-semibold">daily_props.json</code> file or paste JSON generated by your Python pipeline.</p>
+        </div>
+        <button type="button" onclick="closeJsonModal()" class="text-slate-500 hover:text-slate-900 text-lg font-bold px-2 py-1 cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="cursor-pointer bg-pastel-sky hover:bg-sky-200/80 text-pastel-skyDark border border-sky-300 text-xs font-bold px-3.5 py-2 rounded-xl transition">
+          <span>Choose .json File</span>
+          <input id="json-file-input" type="file" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="hidden" />
+        </label>
+        <button type="button" onclick="fillSampleIntoTextarea()" class="text-xs font-bold text-pastel-lavenderDark bg-pastel-lavender hover:bg-purple-200/80 border border-purple-200 px-3 py-2 rounded-xl transition cursor-pointer">
+          Insert Sample Structure
+        </button>
+        <span id="json-file-name" class="text-xs text-slate-500 truncate"></span>
+      </div>
+
+      <textarea
+        id="json-paste-area"
+        rows="10"
+        placeholder='{"updated_at": "...", "props": [...], "matchups": [...], "dvp": [...]}'
+        class="w-full flex-1 min-h-[180px] bg-white border border-cream-300 focus:border-sky-500 rounded-xl p-3 text-xs font-mono text-slate-800 focus:outline-none"
+      ></textarea>
+
+      <div id="json-error-msg" class="hidden text-xs font-semibold text-pastel-roseDark bg-pastel-rose border border-rose-300 rounded-xl px-3 py-2"></div>
+
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button type="button" onclick="closeJsonModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-cream-200 hover:bg-cream-300 text-slate-700 cursor-pointer">
+          Cancel
+        </button>
+        <button type="button" onclick="applyPastedJson()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-pastel-mint hover:bg-emerald-200 text-pastel-mintDark border border-emerald-300 cursor-pointer">
+          Apply JSON Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Application state
+    let appData = null;
+    let currentTopN = 5;
+    let currentSideFilter = 'ALL';
+    let dvpDescending = true;
+    let playerSearchQuery = '';
+    let tipsVisible = false;
+
+    // Built-in fallback payload for immediate rendering
+    const sampleData = {
+      updated_at: "Dec 14, 2026 • 06:00 PM PHT (Sample Preview)",
+      props: [
+        {
+          rank: 1,
+          player: "Tyrese Maxey",
+          team: "PHI",
+          opp: "WAS",
+          pos: "PG",
+          market: "PRA",
+          pick: "OVER 34.5",
+          line: 34.5,
+          projection: 39.4,
+          l10_hit: "80%",
+          edge_score: 94.8,
+          tags: ["vs #1 Most PTS Allowed to PG", "Star Teammate OUT (+5.8% USG)", "2 Days Rest"]
+        },
+        {
+          rank: 2,
+          player: "Alperen Sengun",
+          team: "HOU",
+          opp: "UTA",
+          pos: "C",
+          market: "REB",
+          pick: "OVER 10.5",
+          line: 10.5,
+          projection: 12.6,
+          l10_hit: "80%",
+          edge_score: 91.5,
+          tags: ["vs #2 Most REB Allowed to C", "Opponent on 2nd Night B2B"]
+        },
+        {
+          rank: 3,
+          player: "Derrick White",
+          team: "BOS",
+          opp: "CHI",
+          pos: "SG",
+          market: "FG3M",
+          pick: "OVER 3.5",
+          line: 3.5,
+          projection: 4.3,
+          l10_hit: "70%",
+          edge_score: 88.9,
+          tags: ["vs #3 Most 3PM Allowed to SG", "High Pace Matchup"]
+        },
+        {
+          rank: 4,
+          player: "Jalen Brunson",
+          team: "NYK",
+          opp: "ORL",
+          pos: "PG",
+          market: "PTS",
+          pick: "UNDER 26.5",
+          line: 26.5,
+          projection: 22.1,
+          l10_hit: "70%",
+          edge_score: 86.4,
+          tags: ["vs #30 Fewest PTS Allowed to PG", "Slow Half-Court Pace"]
+        },
+        {
+          rank: 5,
+          player: "Scottie Barnes",
+          team: "TOR",
+          opp: "ATL",
+          pos: "PF",
+          market: "AST",
+          pick: "OVER 6.5",
+          line: 6.5,
+          projection: 8.1,
+          l10_hit: "80%",
+          edge_score: 84.7,
+          tags: ["vs #4 Most AST Allowed to PF", "Primary Ball-Handler Questionable"]
+        },
+        {
+          rank: 6,
+          player: "Anthony Edwards",
+          team: "MIN",
+          opp: "POR",
+          pos: "SG",
+          market: "PTS",
+          pick: "OVER 27.5",
+          line: 27.5,
+          projection: 30.8,
+          l10_hit: "70%",
+          edge_score: 82.9,
+          tags: ["vs #2 Most PTS Allowed to SG", "Home Favorite (-8.5)"]
+        },
+        {
+          rank: 7,
+          player: "Domantas Sabonis",
+          team: "SAC",
+          opp: "PHX",
+          pos: "C",
+          market: "PRA",
+          pick: "OVER 40.5",
+          line: 40.5,
+          projection: 44.2,
+          l10_hit: "70%",
+          edge_score: 81.2,
+          tags: ["vs #3 Most REB Allowed to C", "1 Day Rest vs B2B"]
+        },
+        {
+          rank: 8,
+          player: "Cade Cunningham",
+          team: "DET",
+          opp: "BKN",
+          pos: "PG",
+          market: "AST",
+          pick: "OVER 8.5",
+          line: 8.5,
+          projection: 10.1,
+          l10_hit: "80%",
+          edge_score: 79.8,
+          tags: ["vs #1 Most AST Allowed to PG", "High Usage Role"]
+        },
+        {
+          rank: 9,
+          player: "Franz Wagner",
+          team: "ORL",
+          opp: "NYK",
+          pos: "SF",
+          market: "PTS",
+          pick: "UNDER 22.5",
+          line: 22.5,
+          projection: 19.4,
+          l10_hit: "60%",
+          edge_score: 77.6,
+          tags: ["vs #28 Fewest PTS Allowed to SF", "2nd Night of B2B"]
+        },
+        {
+          rank: 10,
+          player: "Ivica Zubac",
+          team: "LAC",
+          opp: "NOP",
+          pos: "C",
+          market: "REB",
+          pick: "OVER 11.5",
+          line: 11.5,
+          projection: 13.3,
+          l10_hit: "70%",
+          edge_score: 76.1,
+          tags: ["vs #5 Most REB Allowed to C", "Rebounding Edge Inside"]
+        }
+      ],
+      matchups: [
+        {
+          game: "PHI @ WAS",
+          away: {
+            team: "PHI",
+            pros: ["2 Days Rest", "#1 DvP Matchup vs PG", "Pace Boost (+3.2)"],
+            cons: ["Frontcourt Depth Thin"],
+            injuries: ["Joel Embiid (OUT - Knee)", "Andre Drummond (Questionable - Ankle)"],
+            step_ups: [
+              { name: "Tyrese Maxey", boost: "+5.8% USG | 31.4 PTS / 7.2 AST per 36 with Embiid OFF" },
+              { name: "Kelly Oubre Jr.", boost: "+3.4% USG | 18.9 PTS / 6.5 REB per 36 with Embiid OFF" }
+            ]
+          },
+          home: {
+            team: "WAS",
+            pros: ["Home Court", "Young Guard Minutes"],
+            cons: ["2nd Night of Back-to-Back", "#29 Defense vs PG"],
+            injuries: ["Malcolm Brogdon (OUT - Hamstring)"],
+            step_ups: [
+              { name: "Bub Carrington", boost: "+4.1% USG | +6.5 MIN projected starting at PG" }
+            ]
+          }
+        },
+        {
+          game: "HOU @ UTA",
+          away: {
+            team: "HOU",
+            pros: ["1 Day Rest vs Opponent B2B", "Top-5 Rebounding Edge"],
+            cons: ["Road Travel"],
+            injuries: ["Jabari Smith Jr. (Probable - Illness)"],
+            step_ups: [
+              { name: "Alperen Sengun", boost: "+2.6% USG | 22.8 PTS / 12.4 REB / 5.9 AST L10" },
+              { name: "Amen Thompson", boost: "+4.5 MIN | High-motor bench spark" }
+            ]
+          },
+          home: {
+            team: "UTA",
+            pros: ["Altitude Home Court"],
+            cons: ["2nd Night of Back-to-Back", "#28 Allowed to Centers"],
+            injuries: ["Lauri Markkanen (OUT - Rest/Back)"],
+            step_ups: [
+              { name: "Keyonte George", boost: "+4.9% USG | 20.6 PTS / 6.8 AST per 36 with Markkanen OFF" }
+            ]
+          }
+        }
+      ],
+      dvp: [
+        { OPP: "WAS", POS: "PG", PTS: 28.4, PTS_RANK: 1, REB: 6.8, REB_RANK: 4, AST: 10.4, AST_RANK: 1, FG3M: 3.7, FG3M_RANK: 2, PRA: 45.6, PRA_RANK: 1 },
+        { OPP: "BKN", POS: "PG", PTS: 26.9, PTS_RANK: 3, REB: 6.1, REB_RANK: 9, AST: 9.9, AST_RANK: 2, FG3M: 3.5, FG3M_RANK: 4, PRA: 42.9, PRA_RANK: 3 },
+        { OPP: "ATL", POS: "PG", PTS: 26.2, PTS_RANK: 5, REB: 5.9, REB_RANK: 12, AST: 9.5, AST_RANK: 4, FG3M: 3.4, FG3M_RANK: 5, PRA: 41.6, PRA_RANK: 5 },
+        { OPP: "BOS", POS: "PG", PTS: 21.0, PTS_RANK: 27, REB: 4.8, REB_RANK: 28, AST: 7.2, AST_RANK: 26, FG3M: 2.3, FG3M_RANK: 28, PRA: 33.0, PRA_RANK: 27 },
+        { OPP: "ORL", POS: "PG", PTS: 20.1, PTS_RANK: 30, REB: 4.6, REB_RANK: 30, AST: 6.8, AST_RANK: 29, FG3M: 2.1, FG3M_RANK: 30, PRA: 31.5, PRA_RANK: 30 },
+
+        { OPP: "POR", POS: "SG", PTS: 27.5, PTS_RANK: 2, REB: 5.7, REB_RANK: 7, AST: 6.4, AST_RANK: 3, FG3M: 3.8, FG3M_RANK: 1, PRA: 39.6, PRA_RANK: 2 },
+        { OPP: "CHI", POS: "SG", PTS: 26.8, PTS_RANK: 4, REB: 5.5, REB_RANK: 10, AST: 6.1, AST_RANK: 5, FG3M: 3.6, FG3M_RANK: 3, PRA: 38.4, PRA_RANK: 4 },
+        { OPP: "OKC", POS: "SG", PTS: 19.8, PTS_RANK: 29, REB: 4.3, REB_RANK: 29, AST: 4.4, AST_RANK: 30, FG3M: 2.2, FG3M_RANK: 29, PRA: 28.5, PRA_RANK: 29 },
+
+        { OPP: "SAC", POS: "SF", PTS: 24.6, PTS_RANK: 1, REB: 7.4, REB_RANK: 2, AST: 5.6, AST_RANK: 2, FG3M: 3.1, FG3M_RANK: 3, PRA: 37.6, PRA_RANK: 1 },
+        { OPP: "NYK", POS: "SF", PTS: 18.9, PTS_RANK: 28, REB: 5.2, REB_RANK: 27, AST: 3.9, AST_RANK: 28, FG3M: 2.0, FG3M_RANK: 28, PRA: 28.0, PRA_RANK: 28 },
+
+        { OPP: "ATL", POS: "PF", PTS: 25.1, PTS_RANK: 2, REB: 9.6, REB_RANK: 3, AST: 6.3, AST_RANK: 4, FG3M: 2.9, FG3M_RANK: 4, PRA: 41.0, PRA_RANK: 2 },
+        { OPP: "CLE", POS: "PF", PTS: 19.4, PTS_RANK: 27, REB: 7.5, REB_RANK: 26, AST: 4.1, AST_RANK: 27, FG3M: 1.9, FG3M_RANK: 27, PRA: 31.0, PRA_RANK: 27 },
+
+        { OPP: "UTA", POS: "C", PTS: 23.8, PTS_RANK: 3, REB: 13.6, REB_RANK: 2, AST: 4.8, AST_RANK: 5, FG3M: 1.5, FG3M_RANK: 6, PRA: 42.2, PRA_RANK: 2 },
+        { OPP: "NOP", POS: "C", PTS: 23.2, PTS_RANK: 4, REB: 13.1, REB_RANK: 5, AST: 4.6, AST_RANK: 7, FG3M: 1.4, FG3M_RANK: 9, PRA: 40.9, PRA_RANK: 4 },
+        { OPP: "MIN", POS: "C", PTS: 18.2, PTS_RANK: 29, REB: 10.1, REB_RANK: 28, AST: 2.8, AST_RANK: 29, FG3M: 0.9, FG3M_RANK: 28, PRA: 31.1, PRA_RANK: 29 }
+      ]
+    };
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('status-toast');
+      const inner = document.getElementById('status-toast-inner');
+      const text = document.getElementById('status-toast-text');
+
+      text.textContent = message;
+      inner.className = type === 'success'
+        ? 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 border bg-pastel-mint border-emerald-300 text-pastel-mintDark'
+        : type === 'error'
+          ? 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 border bg-pastel-rose border-rose-300 text-pastel-roseDark'
+          : 'rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 border bg-pastel-sky border-sky-300 text-pastel-skyDark';
+      toast.classList.remove('hidden');
+    }
+
+    function hideToast() {
+      document.getElementById('status-toast').classList.add('hidden');
+    }
+
+    function toggleTipsDrawer() {
+      tipsVisible = !tipsVisible;
+      document.getElementById('tips-panel').classList.toggle('hidden', !tipsVisible);
+    }
+
+    function handlePlayerSearch(val) {
+      playerSearchQuery = String(val || '').trim().toLowerCase();
+      const clearBtn = document.getElementById('clear-search-btn');
+      const countBadge = document.getElementById('search-match-count');
+      const summaryCard = document.getElementById('search-summary-card');
+      const queryLabel = document.getElementById('search-query-label');
+
+      const hasQuery = playerSearchQuery.length > 0;
+      clearBtn.classList.toggle('hidden', !hasQuery);
+      countBadge.classList.toggle('hidden', !hasQuery);
+      summaryCard.classList.toggle('hidden', !hasQuery);
+
+      if (hasQuery) {
+        queryLabel.textContent = `"${val.trim()}"`;
+      }
+
+      updateSearchMatchBadge();
+      renderProps();
+      renderMatchups();
+    }
+
+    function clearPlayerSearch() {
+      const input = document.getElementById('player-search-input');
+      input.value = '';
+      handlePlayerSearch('');
+      input.focus();
+    }
+
+    function matchupMatchesPlayer(matchup, q) {
+      if (!q) return true;
+      const sides = [matchup.away, matchup.home].filter(Boolean);
+      for (const side of sides) {
+        if (String(side.team || '').toLowerCase().includes(q)) return true;
+        if ((side.injuries || []).some(inj => String(inj).toLowerCase().includes(q))) return true;
+        if ((side.step_ups || []).some(s => String(s.name || '').toLowerCase().includes(q) || String(s.boost || '').toLowerCase().includes(q))) return true;
+      }
+      return String(matchup.game || '').toLowerCase().includes(q);
+    }
+
+    function updateSearchMatchBadge() {
+      const q = playerSearchQuery;
+      const badge = document.getElementById('search-match-count');
+      if (!q || !appData) return;
+
+      const propMatches = (appData.props || []).filter(p =>
+        String(p.player || '').toLowerCase().includes(q) ||
+        String(p.team || '').toLowerCase().includes(q) ||
+        String(p.opp || '').toLowerCase().includes(q)
+      ).length;
+
+      const matchupMatches = (appData.matchups || []).filter(m => matchupMatchesPlayer(m, q)).length;
+      badge.textContent = `${propMatches} prop${propMatches === 1 ? '' : 's'} • ${matchupMatches} game${matchupMatches === 1 ? '' : 's'}`;
+    }
+
+    async function loadData(forceSample = false) {
+      if (forceSample) {
+        appData = structuredClone(sampleData);
+        setSourceBadge('Sample Data', false);
+        renderAll();
+        showToast('Restored pastel sample NBA dataset.', 'info');
+        return;
+      }
+
+      try {
+        const res = await fetch('./data/daily_props.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = await res.json();
+        if (!json || typeof json !== 'object') throw new Error('Invalid JSON structure');
+        appData = normalizePayload(json);
+        setSourceBadge('Live JSON', true);
+      } catch (err) {
+        appData = structuredClone(sampleData);
+        setSourceBadge('Sample Data', false);
+      }
+      renderAll();
+    }
+
+    function normalizePayload(raw) {
+      return {
+        updated_at: raw.updated_at || new Date().toLocaleString(),
+        props: Array.isArray(raw.props) ? raw.props : [],
+        matchups: Array.isArray(raw.matchups) ? raw.matchups : [],
+        dvp: Array.isArray(raw.dvp) ? raw.dvp : []
+      };
+    }
+
+    function setSourceBadge(label, isLive) {
+      const badge = document.getElementById('data-source-badge');
+      badge.textContent = label;
+      badge.className = isLive
+        ? 'text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-pastel-mint text-pastel-mintDark border border-emerald-300'
+        : 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-pastel-lavender text-pastel-lavenderDark border border-purple-200';
+    }
+
+    function renderAll() {
+      document.getElementById('last-updated').textContent = 'Updated: ' + (appData.updated_at || 'N/A');
+      setTopN(currentTopN);
+      renderMatchups();
+      renderDvP();
+      updateSearchMatchBadge();
+    }
+
+    function switchTab(tab) {
+      ['props', 'matchups', 'dvp'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          const activeStyles = {
+            props: 'bg-pastel-mint text-pastel-mintDark border-emerald-300',
+            matchups: 'bg-pastel-peach text-pastel-peachDark border-orange-300',
+            dvp: 'bg-pastel-sky text-pastel-skyDark border-sky-300'
+          };
+          btn.className = `tab-btn whitespace-nowrap ${activeStyles[t]} border font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-2xs`;
+        } else {
+          btn.className = 'tab-btn whitespace-nowrap bg-cream-200/80 text-slate-700 hover:bg-cream-300/80 border border-transparent font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer';
+        }
+      });
+    }
+
+    function setTopN(n) {
+      currentTopN = n;
+      [1, 3, 5, 10].forEach(num => {
+        const btn = document.getElementById('btn-top-' + num);
+        btn.className = num === n
+          ? 'top-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-pastel-mint text-pastel-mintDark border border-emerald-300 cursor-pointer transition'
+          : 'top-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:text-slate-950 cursor-pointer transition';
+      });
+      renderProps();
+    }
+
+    function setSideFilter(side) {
+      currentSideFilter = side;
+      ['ALL', 'OVER', 'UNDER'].forEach(s => {
+        const btn = document.getElementById('side-' + s);
+        btn.className = s === side
+          ? 'side-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-pastel-mintDark shadow-2xs cursor-pointer transition'
+          : 'side-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer transition';
+      });
+      renderProps();
+    }
+
+    // Extracts numeric line from pick string like "OVER 34.5" if explicit `line` is missing
+    function parseLineFromPick(prop) {
+      if (typeof prop.line === 'number' && !Number.isNaN(prop.line)) return prop.line;
+      const match = String(prop.pick || '').match(/(\d+(?:\.\d+)?)/);
+      return match ? parseFloat(match[1]) : null;
+    }
+
+    // Parses "80%" -> 80
+    function parseHitRate(hitStr) {
+      const num = parseFloat(String(hitStr || '').replace('%', ''));
+      return Number.isNaN(num) ? 0 : Math.max(0, Math.min(100, num));
+    }
+
+    function renderProps() {
+      const container = document.getElementById('props-container');
+      const marketFilter = document.getElementById('market-filter').value;
+      const allProps = Array.isArray(appData?.props) ? appData.props : [];
+      const q = playerSearchQuery;
+
+      const filtered = allProps.filter(p => {
+        const matchesSearch = !q ||
+          String(p.player || '').toLowerCase().includes(q) ||
+          String(p.team || '').toLowerCase().includes(q) ||
+          String(p.opp || '').toLowerCase().includes(q) ||
+          String(p.market || '').toLowerCase().includes(q);
+
+        const pickUpper = String(p.pick || '').toUpperCase();
+        const matchesSide =
+          currentSideFilter === 'ALL' ||
+          (currentSideFilter === 'OVER' && pickUpper.includes('OVER')) ||
+          (currentSideFilter === 'UNDER' && pickUpper.includes('UNDER'));
+
+        const mktUpper = String(p.market || '').toUpperCase();
+        const matchesMarket =
+          marketFilter === 'ALL' ||
+          mktUpper === marketFilter ||
+          (marketFilter === 'PRA' && (mktUpper.includes('PRA') || mktUpper.includes('+') || mktUpper.includes('COMBO')));
+
+        return matchesSearch && matchesSide && matchesMarket;
+      });
+
+      const items = q ? filtered : filtered.slice(0, currentTopN);
+
+      if (!items.length) {
+        container.innerHTML = `
+          <div class="col-span-full bg-cream-50 border border-cream-300 rounded-2xl p-8 text-center">
+            <p class="text-slate-800 font-bold">No NBA player props match your current search or filters.</p>
+            <p class="text-xs text-slate-600 mt-1">Try clearing the player search bar or switching filters back to All.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map((p, idx) => {
+        const isUnder = String(p.pick || '').toUpperCase().includes('UNDER');
+        const pickBadgeClass = isUnder
+          ? 'bg-pastel-peach text-pastel-peachDark border-orange-300'
+          : 'bg-pastel-mint text-pastel-mintDark border-emerald-300';
+        const rankLabel = !q && idx === 0 && currentTopN === 1 ? '#1 LOCK PLAY' : `#${idx + 1} PLAY`;
+
+        const proj = Number(p.projection);
+        const line = parseLineFromPick(p);
+        const hitPct = parseHitRate(p.l10_hit);
+        const edgeScore = Number(p.edge_score);
+
+        // Compute visual bargeap proportions
+        const maxScale = Math.max(
+          Number.isNaN(proj) ? 0 : proj,
+          line ?? 0,
+          1
+        ) * 1.15;
+        const projBarWidth = Number.isNaN(proj) ? 0 : Math.min(100, Math.max(8, (proj / maxScale) * 100));
+        const lineMarkerPct = line !== null ? Math.min(96, Math.max(4, (line / maxScale) * 100)) : null;
+        const edgeBarWidth = Number.isNaN(edgeScore) ? 0 : Math.min(100, Math.max(10, edgeScore));
+
+        const gapDiff = (!Number.isNaN(proj) && line !== null)
+          ? (isUnder ? (line - proj) : (proj - line))
+          : null;
+        const gapText = gapDiff !== null
+          ? `${gapDiff >= 0 ? '+' : ''}${gapDiff.toFixed(1)} vs line`
+          : 'Model projection';
+
+        return `
+          <article class="bg-cream-50 border border-cream-300 hover:border-sky-400 rounded-2xl p-4 sm:p-5 transition shadow-2xs flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="inline-block text-[11px] font-extrabold tracking-wide text-pastel-skyDark bg-pastel-sky border border-sky-200 px-2 py-0.5 rounded-md uppercase">
+                    ${rankLabel} • ${escapeHtml(p.team || '')} vs ${escapeHtml(p.opp || '')} (${escapeHtml(p.pos || 'NBA')})
+                  </span>
+                  <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">${highlightText(p.player || 'Unknown Player', q)}</h3>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="inline-block border px-2.5 py-1 rounded-xl text-xs font-extrabold ${pickBadgeClass}">
+                    ${escapeHtml(p.pick || 'N/A')}
+                  </span>
+                  <p class="text-[11px] text-slate-600 mt-1 font-semibold">
+                    Edge: <span class="text-slate-900 font-extrabold">${escapeHtml(String(p.edge_score ?? '—'))}</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Stat Bargeaps: Projection vs Line, L10 Hit Rate, and Edge Score -->
+              <div class="bg-white border border-cream-200 rounded-xl p-3.5 mt-3.5 space-y-3">
+                <div>
+                  <div class="flex items-center justify-between text-xs mb-1">
+                    <span class="font-bold text-slate-700">${escapeHtml(p.market || 'STAT')} Projection Bargeap</span>
+                    <span class="font-extrabold text-pastel-mintDark">
+                      Proj ${Number.isNaN(proj) ? '—' : proj.toFixed(1)}
+                      ${line !== null ? `<span class="text-slate-500 font-semibold">/ Line ${line}</span>` : ''}
+                      <span class="ml-1 text-[11px] px-1.5 py-0.5 rounded bg-pastel-mint text-pastel-mintDark">${escapeHtml(gapText)}</span>
+                    </span>
+                  </div>
+                  <div class="bargeap-track">
+                    <div class="bargeap-fill ${isUnder ? 'bg-amber-400' : 'bg-emerald-400'}" style="width: ${projBarWidth}%"></div>
+                    ${lineMarkerPct !== null ? `<span title="Line: ${line}" style="left: ${lineMarkerPct}%" class="absolute top-0 bottom-0 w-0.5 bg-slate-900"></span>` : ''}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <div class="flex items-center justify-between text-[11px] mb-1">
+                      <span class="font-bold text-slate-600">L10 Hit Rate</span>
+                      <span class="font-extrabold text-pastel-skyDark">${escapeHtml(String(p.l10_hit ?? '—'))}</span>
+                    </div>
+                    <div class="bargeap-track">
+                      <div class="bargeap-fill bg-sky-400" style="width: ${hitPct}%"></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between text-[11px] mb-1">
+                      <span class="font-bold text-slate-600">Edge Score Meter</span>
+                      <span class="font-extrabold text-pastel-lavenderDark">${Number.isNaN(edgeScore) ? '—' : edgeScore.toFixed(1)}</span>
+                    </div>
+                    <div class="bargeap-track">
+                      <div class="bargeap-fill bg-purple-400" style="width: ${edgeBarWidth}%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${(Array.isArray(p.tags) ? p.tags : []).map(tag => `
+                <span class="text-[11px] font-semibold bg-cream-200/80 text-slate-700 border border-cream-300 px-2.5 py-1 rounded-lg">
+                  ${escapeHtml(tag)}
+                </span>
+              `).join('')}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderMatchups() {
+      const container = document.getElementById('matchups-container');
+      const rawGames = Array.isArray(appData?.matchups) ? appData.matchups : [];
+      const q = playerSearchQuery;
+      const games = q ? rawGames.filter(m => matchupMatchesPlayer(m, q)) : rawGames;
+
+      if (!games.length) {
+        container.innerHTML = `
+          <div class="bg-cream-50 border border-cream-300 rounded-2xl p-8 text-center text-xs sm:text-sm text-slate-600">
+            No slate matchups match the current view or player search.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = games.map(m => {
+        const sides = [
+          { label: 'AWAY', data: m.away || {}, accent: 'bg-pastel-sky text-pastel-skyDark border-sky-200' },
+          { label: 'HOME', data: m.home || {}, accent: 'bg-pastel-lavender text-pastel-lavenderDark border-purple-200' }
+        ];
+
+        return `
+          <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 sm:p-5 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-cream-200">
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-wide">${escapeHtml(m.game || 'Matchup')}</h3>
+              <span class="text-[11px] uppercase tracking-wider font-bold text-pastel-peachDark bg-pastel-peach border border-orange-200 px-2.5 py-1 rounded-lg">
+                Schedule & Usage Report
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${sides.map(({ label, data, accent }) => {
+                const pros = Array.isArray(data.pros) && data.pros.length ? data.pros.join(', ') : 'None';
+                const cons = Array.isArray(data.cons) && data.cons.length ? data.cons.join(', ') : 'None';
+                const injuries = Array.isArray(data.injuries) && data.injuries.length ? data.injuries.join(', ') : 'No major injuries reported';
+                const stepUps = Array.isArray(data.step_ups) ? data.step_ups : [];
+
+                return `
+                  <div class="bg-white border border-cream-200 rounded-xl p-4 space-y-2.5 text-xs sm:text-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-base font-extrabold text-slate-900">${escapeHtml(data.team || label)}</span>
+                      <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${accent}">${label}</span>
+                    </div>
+
+                    <div class="space-y-1.5 text-xs">
+                      <p class="text-slate-700"><span class="font-extrabold text-pastel-mintDark bg-pastel-mint px-1.5 py-0.5 rounded mr-1">Pros</span> ${escapeHtml(pros)}</p>
+                      <p class="text-slate-700"><span class="font-extrabold text-pastel-roseDark bg-pastel-rose px-1.5 py-0.5 rounded mr-1">Cons</span> ${escapeHtml(cons)}</p>
+                      <p class="text-slate-700"><span class="font-extrabold text-pastel-butterDark bg-pastel-butter px-1.5 py-0.5 rounded mr-1">Injuries</span> ${highlightText(injuries, q)}</p>
+                    </div>
+
+                    <div class="pt-2.5 border-t border-cream-200">
+                      <p class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-1.5">Who Will Step Up</p>
+                      ${stepUps.length ? `
+                        <ul class="space-y-1.5 text-xs">
+                          ${stepUps.map(s => `
+                            <li class="bg-cream-50 border border-cream-200 rounded-lg px-2.5 py-2 text-slate-700">
+                              <span class="font-extrabold text-pastel-skyDark">${highlightText(s.name || 'Player', q)}:</span>
+                              <span>${highlightText(s.boost || '', q)}</span>
+                            </li>
+                          `).join('')}
+                        </ul>
+                      ` : `
+                        <p class="text-xs text-slate-400 italic">No major step-up beneficiaries flagged.</p>
+                      `}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Renders DvP cell with a subtle inline bargeap proportional to max allowed stat
+    function dvpBargeapCell(val, rank, maxValForStat) {
+      const numericVal = Number(val);
+      const numericRank = Number(rank);
+      const formattedVal = Number.isNaN(numericVal) ? '—' : numericVal.toFixed(1);
+      const formattedRank = Number.isNaN(numericRank) ? '—' : `#${numericRank}`;
+
+      let pillClass = 'bg-cream-200 text-slate-700 border-cream-300';
+      let barColor = 'bg-sky-300';
+
+      if (!Number.isNaN(numericRank) && numericRank <= 5) {
+        pillClass = 'bg-pastel-mint text-pastel-mintDark border-emerald-300';
+        barColor = 'bg-emerald-400';
+      } else if (!Number.isNaN(numericRank) && numericRank >= 26) {
+        pillClass = 'bg-pastel-rose text-pastel-roseDark border-rose-300';
+        barColor = 'bg-rose-400';
+      }
+
+      const pct = (!Number.isNaN(numericVal) && maxValForStat > 0)
+        ? Math.min(100, Math.max(8, (numericVal / maxValForStat) * 100))
+        : 0;
+
+      return `
+        <div class="space-y-1 min-w-[96px]">
+          <div class="flex items-center justify-between gap-1.5 text-xs">
+            <span class="font-extrabold text-slate-900">${formattedVal}</span>
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded border ${pillClass}">${formattedRank}</span>
+          </div>
+          <div class="h-1.5 w-full bg-cream-200 rounded-full overflow-hidden">
+            <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleSortDirection() {
+      dvpDescending = !dvpDescending;
+      const btn = document.getElementById('sort-dir-btn');
+      btn.textContent = dvpDescending ? '↓ Most Allowed First' : '↑ Fewest Allowed First';
+      renderDvP();
+    }
+
+    function selectColumnSort(statKey) {
+      const select = document.getElementById('stat-sort');
+      if (select.value === statKey) {
+        toggleSortDirection();
+      } else {
+        select.value = statKey;
+        dvpDescending = true;
+        document.getElementById('sort-dir-btn').textContent = '↓ Most Allowed First';
+        renderDvP();
+      }
+    }
+
+    function renderDvP() {
+      const pos = document.getElementById('pos-filter').value;
+      const sortKey = document.getElementById('stat-sort').value;
+      const tbody = document.getElementById('dvp-table-body');
+      const allDvp = Array.isArray(appData?.dvp) ? appData.dvp : [];
+
+      const posRows = allDvp.filter(r => String(r.POS || '').toUpperCase() === pos);
+
+      const maxStats = {
+        PTS: Math.max(1, ...posRows.map(r => Number(r.PTS) || 0)),
+        REB: Math.max(1, ...posRows.map(r => Number(r.REB) || 0)),
+        AST: Math.max(1, ...posRows.map(r => Number(r.AST) || 0)),
+        FG3M: Math.max(1, ...posRows.map(r => Number(r.FG3M) || 0)),
+        PRA: Math.max(1, ...posRows.map(r => Number(r.PRA) || 0)),
+      };
+
+      const rows = [...posRows].sort((a, b) => {
+        const valA = Number(a[sortKey] ?? -Infinity);
+        const valB = Number(b[sortKey] ?? -Infinity);
+        return dvpDescending ? valB - valA : valA - valB;
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="px-4 py-8 text-center text-slate-600 text-xs sm:text-sm">
+              No DvP records found for position <strong>${escapeHtml(pos)}</strong>.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-cream-200/50 transition">
+          <td class="px-4 py-3 font-extrabold text-slate-900">${escapeHtml(r.OPP || '')}</td>
+          <td class="px-4 py-3">${dvpBargeapCell(r.PTS, r.PTS_RANK, maxStats.PTS)}</td>
+          <td class="px-4 py-3">${dvpBargeapCell(r.REB, r.REB_RANK, maxStats.REB)}</td>
+          <td class="px-4 py-3">${dvpBargeapCell(r.AST, r.AST_RANK, maxStats.AST)}</td>
+          <td class="px-4 py-3">${dvpBargeapCell(r.FG3M, r.FG3M_RANK, maxStats.FG3M)}</td>
+          <td class="px-4 py-3">${dvpBargeapCell(r.PRA, r.PRA_RANK, maxStats.PRA)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function openJsonModal() {
+      document.getElementById('json-error-msg').classList.add('hidden');
+      document.getElementById('json-modal').classList.remove('hidden');
+    }
+
+    function closeJsonModal() {
+      document.getElementById('json-modal').classList.add('hidden');
+    }
+
+    function fillSampleIntoTextarea() {
+      document.getElementById('json-paste-area').value = JSON.stringify(sampleData, null, 2);
+      document.getElementById('json-error-msg').classList.add('hidden');
+    }
+
+    function handleJsonFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      document.getElementById('json-file-name').textContent = file.name;
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('json-paste-area').value = e.target.result || '';
+        document.getElementById('json-error-msg').classList.add('hidden');
+      };
+      reader.onerror = () => {
+        const errBox = document.getElementById('json-error-msg');
+        errBox.textContent = 'Could not read the selected file.';
+        errBox.classList.remove('hidden');
+      };
+      reader.readAsText(file);
+    }
+
+    function applyPastedJson() {
+      const rawText = document.getElementById('json-paste-area').value.trim();
+      const errBox = document.getElementById('json-error-msg');
+
+      if (!rawText) {
+        errBox.textContent = 'Please paste JSON content or select a .json file first.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(rawText);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('Root JSON value must be an object.');
+        }
+        appData = normalizePayload(parsed);
+        setSourceBadge('Custom JSON', true);
+        renderAll();
+        closeJsonModal();
+        showToast('Applied custom JSON payload successfully.', 'success');
+      } catch (err) {
+        errBox.textContent = 'Invalid JSON: ' + err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function restoreSampleData() {
+      loadData(true);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function highlightText(str, query) {
+      const safe = escapeHtml(str);
+      if (!query) return safe;
+      const escapedQuery = escapeHtml(query).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escapedQuery})`, 'gi');
+      return safe.replace(regex, '<mark class="bg-pastel-butter text-slate-950 font-extrabold px-0.5 rounded">$1</mark>');
+    }
+
+    loadData(false);
+  </script>
+</body>
+</html>
